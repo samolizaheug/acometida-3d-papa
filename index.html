@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acometida 112.5 kVA en 3D</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#101513);--ink:light-dark(#14201b,#eef4f0);--mut:light-dark(#4d5b55,#a9b8b0);--line:light-dark(#cbd4ce,#33403a);--on:light-dark(#14201b,#eef4f0);--onk:light-dark(#fff,#101513)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer;flex:none}
+button[aria-pressed=true]{background:var(--on);color:var(--onk);border-color:var(--on)}
+button:focus-visible{outline:3px solid #2b7de0;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+</head><body>
+<style>
+header{padding:10px 16px 8px}h1{font-size:21px;line-height:1.1;margin:0;font-weight:600}
+header p{margin:3px 0 0;font-size:14px;color:var(--mut)}
+.row{display:flex;gap:8px;overflow-x:auto;padding:0 16px 8px;flex:none;scrollbar-width:none}
+#v{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;background:light-dark(#dce8ee,#1b2624)}
+#v canvas{display:block;touch-action:none}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;pointer-events:auto;font-weight:600;font-size:14px;border:2px solid #14201b;background:#fff;color:#14201b;display:grid;place-items:center}
+.pin.s{background:#14201b;color:#fff;border-color:#fff;z-index:3}
+.run{position:absolute;left:0;top:0;font-size:13px;font-weight:600;background:#fff;color:#14201b;padding:1px 6px;border-radius:4px;white-space:nowrap}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#p{flex:none;height:35%;overflow-y:auto;padding:12px 16px 20px;border-top:1px solid var(--line)}
+#p h2{font-size:19px;margin:0;font-weight:600;line-height:1.2}
+.top{display:flex;gap:8px;align-items:center}.top div{flex:1}
+.tag{display:inline-block;font-size:13px;font-weight:600;border:1.5px solid currentColor;border-radius:4px;padding:0 6px;margin-top:4px}
+.tag.n{background:var(--on);color:var(--onk);border-color:var(--on)}
+#f{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;margin:10px 0 0;padding:8px 0;border-block:1px solid var(--line)}dt{color:var(--mut)}dd{margin:0;font-weight:600}
+#p ul{margin:10px 0 0;padding-left:18px}#p li{margin:4px 0;max-width:68ch}
+.e{color:var(--mut)}
+@media(min-width:900px){body{display:grid;grid-template:auto auto 1fr/1fr 370px}header,.row{grid-column:1/3}#p{height:auto;border-top:0;border-left:1px solid var(--line)}}
+</style>
+<header><h1>Acometida 112.5 kVA en 3D</h1><p>Gris: existente. Color: por instalar. Medidas estimadas de las fotos. Con etiquetas de material e instalación.</p></header>
+<div class="row" id="vw" aria-label="Vistas"></div>
+<div id="v"><div id="msg">Cargando modelo…</div><div id="lab"></div></div>
+<section id="p" aria-live="polite"><div class="top"><button id="prev" aria-label="Anterior">←</button><div><h2 id="t"></h2><span id="g" class="tag"></span></div><button id="next" aria-label="Siguiente">→</button></div><dl id="f"></dl><ul id="d"></ul></section>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+// Pasos: título, nuevo(1)/existente(0)/mixto(2), punto del pin, cámara, objetivo, datos, estimaciones
+const S=[
+['Línea de 13.2 kV',1,[-3.2,10.45,1.5],[-7,12.5,8],[-2,9.6,1.4],['3 fases, 3 hilos, sin neutro.','En las fotos la cruceta y los aisladores de remate están puestos, pero no se ve ningún conductor de media tensión conectado.','La retenida actual baja hacia la parte alta de la calle. Si la línea también llega de ese lado, jala en el mismo sentido: revisar si hace falta otra retenida opuesta.'],'Supuse que la línea llega por la parte alta de la calle.'],
+['Cortacircuitos y apartarrayos',2,[-1.15,9.55,2.45],[2.6,10.6,5.2],[-1.3,9.3,1.5],['Las 3 bases ya están en la cruceta; no se ven los tubos portafusible.','Un apartarrayos por fase, con bajante a tierra.','Corriente primaria: 4.92 A. El fusible se coordina con la protección interna del pedestal y con CFE.'],'Confirmar en sitio si ya hay apartarrayos instalados.'],
+['Mufas y bajante en poste',1,[-1.15,8.35,1.15],[2,8.6,5.4],[-1.25,7.6,1.45],['3 terminales tipo exterior de 15 kV, una por fase.','3 cables XLP de 15 kV más conductor de tierra, en un solo tubo con las tres fases juntas.','Al pie del poste se ve un tubo roto: reponer el tramo poste–registro.'],'Ruta y diámetro del bajante. Los cables que hoy cuelgan del poste deben retirarse o reubicarse.'],
+['Registro de media tensión',0,[0,.1,1.05],[2.4,2.6,4.4],[0,-.35,.6],['Los 4 tubos ya llegan desde la base del transformador y están taponados.','Uno lleva los 3 cables de media tensión; los otros quedan de reserva.','No meter aquí los cables de 220 V.','Le falta la tapa: hoy lo cubren tablas en plena banqueta.'],'Profundidad de 1.1 m y uso de cada tubo.'],
+['Transformador pedestal TR-1',2,[0,1.75,.12],[1.1,2.2,4.3],[0,1.05,-.3],['112.5 kVA, 13 200 – 220/127 V, delta-estrella.','Izquierda: media tensión, codos en H1, H2 y H3. Derecha: baja tensión, X1, X2, X3 y X0.','Tres fases al primario, sin neutro. X0 y tanque a tierra.','Antes de recibir el equipo nuevo, comparar sus medidas con el vano de la barda.','Las puertas abren hacia la banqueta con escalones: confirmar el espacio frontal con CFE.'],'Vano de 1.3 × 1.3 m. Por dentro, la base queda a 1.15 m del terreno.'],
+['Transformador a gabinete de TC',1,[1.35,-1.15,-.6],[2.6,.5,-3.9],[1.35,-.35,-.34],['3 fases y neutro de 350 kcmil Cu, 90 °C en mojado, más puente de unión #2 AWG Cu. 236 A al 80% de carga.','Bajada: 1.7 m por dentro de la base. Codo, 2 m enterrados junto a la barda, codo y subida de 2 m vista en muro.','Va separada de media tensión y sin derivaciones antes de la medición.','El árbol está junto a la base: sus raíces estorban la zanja y sus ramas quedan sobre los gabinetes.'],'Unos 2 m de ruta enterrada a 0.6 m.'],
+['Gabinete de TC (donas)',1,[2.28,1.58,-.45],[2.2,1.5,-3.7],[2.35,.8,-.2],['3 TC tipo dona, uno por fase. El neutro pasa sin TC.','Ejemplo: 300:5, multiplicador 60. La relación la define CFE.','P1 hacia el transformador en los tres.','Con puerta sellable y a prueba de intemperie (NEMA 3R).'],'Que CFE Acapulco acepte este gabinete y cómo lo sella.'],
+['Medidor de CFE',1,[2.28,1.5,.3],[3.5,1.9,3.6],[2.2,1.15,0],['Base de 13 terminales, lectura desde la calle.','Recibe 10 hilos: 6 de corriente y 4 de tensión.','La potencia no pasa por aquí.'],'Pasando el poste de madera. Verificar acceso y altura con CFE.'],
+['Interruptor principal',1,[2.92,1.58,-.45],[3.3,1.5,-3.6],[2.7,.75,-.2],['3P-300 A, 220 V, en gabinete para intemperie, a un lado de los TC.','Protege el alimentador y el NQ, y desconecta toda la escuela.','Zapatas: 1 cable de 350 kcmil Cu por polo, en línea y en carga (6 en total). Neutro y tierra van a barras aparte.','kA según la impedancia de placa del transformador.'],'Gabinete de 0.39 × 1.12 m. Medir el tramo libre de barda para que quepan los dos.'],
+['Ruta del principal al NQ',1,[2.2,-1.25,-1.95],[6.6,1.5,-6],[2.1,-.65,-2.1],['Un tubo de 78 mm (3") con 3 fases y neutro de 350 kcmil y tierra #4 AWG, todo en cobre.','Bajada: 1.5 m del principal al fondo de la zanja. El codo se gira hacia el NQ y el tubo cruza 4 m en diagonal, bajando unos 0.5 m.','Subida: el codo queda alojado en una ranura del muro del nicho, porque necesita 33 cm de radio, y entra al NQ por abajo.','Suma 180° de quiebres; el máximo permitido es 360° entre gabinetes.','Sellar el tubo en el muro para que no entre agua al nicho.'],'Unos 6 m de tubo, enterrado de 0.6 a 1.05 m. Si sale roca, hay que cambiar a ruta vista.'],
+['Tablero NQ de zapatas',1,[1.4,.42,-4.3],[2.3,.5,-7.9],[1.4,-.75,-4],['Reemplaza al tablero actual, en el mismo nicho.','30 polos, zapatas principales de 400 A, 3 fases, 4 hilos, 220/127 V. Sin interruptor general: lo protege el 3P-300 A de arriba.','Entrada por abajo: pedir las zapatas de ese lado.','Barra de neutro aislada del gabinete y barra de tierra aparte.','Caja nominal de catálogo, 400 A y 30 polos: 1.27 m de alto × 0.51 m de ancho.','El nicho está abierto a la intemperie: pedirlo NEMA 3R o cerrar bien el nicho.'],'Nicho de 2.4 m de ancho × 1.7 m de alto. Medirlo antes de pedir el NQ.'],
+['Salidas a la escuela',2,[2.2,-1.5,-5.4],[4.3,-.1,-7.3],[1.95,-1.6,-4.5],['Propuesta: 2 tubos de 53 mm (2"). Bajan del NQ, corren por el piso del nicho, salen al frente y bajan al registro que ya existe.','Cada tubo suma 270° de quiebres; el máximo es 360°.','Del registro parten dos tubos hacia los edificios.','Identificar y etiquetar cada circuito antes de retirar el tablero viejo.','El registro tiene la tapa rota y un tubo expuesto.'],'Que los cables y tubos actuales se puedan reutilizar: hay que probarlos.'],
+['Malla de tierras',1,[.885,-1.2,-2.6],[-3.6,5.2,-7.6],[.9,-1.2,-1.8],['Anillo cuadrado con cruz al centro, todo adentro del patio.','4 varillas, una por esquina, cada una en su registro tipo albañal.','12 soldaduras exotérmicas: 4 en varillas, 5 en las uniones de la cruz y 3 en las bajadas.','Bajadas al transformador (X0 y tanque), al gabinete de donas y al interruptor principal.','La unión neutro–tierra va en un solo punto: X0. En el NQ no se une.','Antes de tender el cable hay que retirar la subestación vieja, que ya no se dibuja.','Se ve roca en el terreno: medir la resistencia y prever otro arreglo si las varillas no entran.'],'Anillo de 4.3 × 2.6 m, a 0.75 m de profundidad mínima.']
+];
+const F=[["Conductor desnudo aéreo", "Aérea en poste, 3 fases", "Según CFE"], ["Cortacircuitos y apartarrayos poliméricos, 15 kV", "Aérea, en cruceta", "Según CFE"], ["Cable XLP 15 kV y terminales exteriores", "Vista en poste, en tubo", "Según CFE"], ["Concreto existente, tubos de PVC", "Subterránea, en banqueta", "Existente; falta tapa"], ["Pedestal con gabinete de acero inoxidable", "Exterior, sobre base de concreto", "112.5 kVA, delta-estrella"], ["XHHW-2 de cobre en PVC cédula 40 de 78 mm (3\")", "Enterrada a 0.6 m; vista y sujeta al muro al subir", "Viakon XHHW-2 350 kcmil; Amanco Wavin ATC403TUB"], ["Lámina de acero, NEMA 3R", "Sobrepuesto en muro, intemperie", "Gastelek GABPUL-G, 55 × 55 × 33 cm"], ["Base de lámina, NEMA 3R, 13 terminales", "Sobrepuesta en la cara de calle", "Square D MS02013J; medidor de CFE"], ["Lámina de acero, NEMA 3R", "Sobrepuesto en muro, intemperie", "Square D LAL36300 en gabinete LA400R, neutro SN400LA"], ["XHHW-2 de cobre en PVC cédula 40 de 78 mm (3\")", "Vista en muro al bajar; enterrada de 0.6 a 1.05 m en el patio", "Viakon XHHW-2 350 kcmil; Amanco Wavin ATC403TUB"], ["Interior con barras de cobre, caja NEMA 3R", "Sobrepuesto dentro del nicho", "Square D NQ430L4C, caja MH50WP, barra de tierra PK27GTA"], ["PVC cédula 40 de 53 mm (2\"), nuevo; PVC existente después del registro", "Vista en el nicho; enterrada y expuesta hacia los edificios", "Por definir con la lista de circuitos"], ["Cable de cobre desnudo 1/0 AWG y varillas de acero cobrizado", "Enterrada a 0.75 m mínimo", "Varilla ERICO 615900, 5/8\" × 3 m; soldadura Cadweld"]];
+const X={12:'12 soldaduras exotérmicas y 4 registros tipo albañal',2:'1 codo de 90° al pie del poste; diámetro según CFE',5:'2 codos de 90°, 4 coples, 1 conector con contratuerca, 1 campana',7:'1 tubo de 27 mm (1"), 2 conectores',8:'Niple a donas: 2 conectores y 2 hubs',9:'2 codos de 90°, 4 coples, 2 conectores con contratuerca',11:'4 codos de 90°, 4 codos de 45°, 15 coples, 2 conectores, 2 campanas'};
+const V={General:[[7.4,7.4,13],[-.3,4.4,.2]],Calle:[[2.2,2.6,7.2],[.6,.8,0]],'Patio interior':[[5.6,3.6,-9.6],[1.3,-.3,-2.1]],Ruta:[[1.5,8.6,-3.2],[1.5,-.6,-2.3]],Poste:[[2.5,9.8,7],[-1.4,8.6,1.4]]};
+const T=[['wall','Barda sólida',0],['soil','Piso sólido',0],['door','Puertas abiertas',1],['old','Ocultar existente',0],['tag','Tipo de instalación',1],['flow','Flujo de energía',1]];
+const st={};T.forEach(t=>st[t[0]]=!!t[2]);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;if(calm)st.flow=false;
+$('vw').innerHTML=Object.keys(V).map(k=>`<button data-v="${k}">${k}</button>`).join('')+T.map(t=>`<button data-t="${t[0]}" aria-pressed="${st[t[0]]}">${t[1]}</button>`).join('');
+let cur=-1;
+function info(i){cur=i;const s=S[i];$('t').textContent=(i+1)+'. '+s[0];$('g').textContent=['Existente','Por instalar','Existente, por completar'][s[1]];$('g').className='tag'+(s[1]?' n':'');$('f').innerHTML=['Material','Instalación','Modelo','Conexiones'].map((n,k)=>k<3||X[i]?`<dt>${n}</dt><dd>${k<3?F[i][k]:X[i]}</dd>`:'').join('');$('d').innerHTML=s[5].map(x=>`<li>${x}</li>`).join('')+`<li class="e"><b>Estimado, por confirmar:</b> ${s[6]}</li>`;$('p').scrollTop=0}
+info(4);
+let go=()=>{},apply=()=>{};
+try{
+THREE.ColorManagement.legacyMode=false;
+const v3=(a)=>new THREE.Vector3(...a);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
+$('v').prepend(R.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.05,120);
+sc.add(new THREE.HemisphereLight(0xffffff,0x8a9088,.85));const L=new THREE.DirectionalLight(0xffffff,.65);L.position.set(5,12,9);sc.add(L);const L2=new THREE.DirectionalLight(0xffffff,.35);L2.position.set(-3,5,-9);sc.add(L2);
+const C=new THREE.OrbitControls(cam,R.domElement);C.enableDamping=!calm;C.dampingFactor=.12;C.minDistance=1;C.maxDistance=40;
+const G={old:new THREE.Group,nw:new THREE.Group,wall:new THREE.Group,soil:new THREE.Group,door:new THREE.Group};Object.values(G).forEach(g=>sc.add(g));
+const MT=0xe8590c,BT=0x1864c8,SG=0xb0329a,GN=0x2f7d32,OLD=0x9a9f9c,DK=0x5d6461;
+const mc={},M=(c,o=1)=>mc[c+'_'+o]||(mc[c+'_'+o]=new THREE.MeshStandardMaterial({color:c,roughness:.75,metalness:.05,transparent:o<1,opacity:o,depthWrite:o>=1,side:o<1?2:0}));
+const put=(g,geo,m,p,s)=>{const o=new THREE.Mesh(geo,m);o.position.set(...p);if(s!=null)o.userData.s=s;g.add(o);return o};
+const box=(g,w,h,d,c,p,s,o)=>put(g,new THREE.BoxGeometry(w,h,d),M(c,o),p,s);
+const cyl=(g,r1,r2,h,c,p,s,n=20)=>put(g,new THREE.CylinderGeometry(r1,r2,h,n),M(c),p,s);
+// tubo con esquinas cortas entre puntos
+function path(pts){const P=pts.map(v3),q=new THREE.CurvePath();let a=P[0];for(let i=1;i<P.length;i++){const b=P[i];if(i<P.length-1){const n=P[i+1],k=pts[i][3]||Math.min(.12,b.distanceTo(P[i-1])*.4,b.distanceTo(n)*.4),e=b.clone().add(P[i-1].clone().sub(b).setLength(k)),f=b.clone().add(n.clone().sub(b).setLength(k));q.add(new THREE.LineCurve3(a,e));q.add(new THREE.QuadraticBezierCurve3(e,b,f));a=f}else q.add(new THREE.LineCurve3(a,b))}return q}
+const tube=(g,pts,r,c,s,o)=>{const q=path(pts);put(g,new THREE.TubeGeometry(q,pts.length*18,r,8),M(c,o),[0,0,0],s);return q};
+// canalización real: tramos rectos, codos con radio, coples y conectores
+const EL=0x4f79a8,CP=0x22405f,fit={};
+function seat(a,d,L,rr,c,s,n=20){const o=cyl(G.nw,rr,rr,L,c,[a.x,a.y,a.z],s,n);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);return o}
+function pipe(id,pts,r,R,s,c,ends=[1,1]){const V=pts.map(v3),f=fit[id]={codos:[],coples:0,recto:0};let a=V[0];const rect=(p,q)=>{const L=p.distanceTo(q);if(L<.03)return 0;f.recto+=L;put(G.nw,new THREE.TubeGeometry(new THREE.LineCurve3(p,q),1,r,16),M(c,.42),[0,0,0],s);const d=q.clone().sub(p).normalize();for(let k=3;k<L;k+=3){seat(p.clone().addScaledVector(d,k),d,r*2.2,r*1.16,CP,s);f.coples++}return L<.08?0:L};
+ for(let i=1;i<V.length-1;i++){const d1=V[i].clone().sub(V[i-1]).normalize(),d2=V[i+1].clone().sub(V[i]).normalize(),t=R*Math.tan(d1.angleTo(d2)/2),e=V[i].clone().addScaledVector(d1,-t),g=V[i].clone().addScaledVector(d2,t);
+  if(rect(a,e)){seat(e,d1,r*2.2,r*1.16,CP,s);f.coples++}
+  put(G.nw,new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(e,V[i],g),18,r*1.03,16),M(EL,.72),[0,0,0],s);f.codos.push(Math.round(d1.angleTo(d2)*57.3));
+  const n=i==V.length-2?V[i+1]:null;if(!n||g.distanceTo(n)>=.08){seat(g,d2,r*2.2,r*1.16,CP,s);f.coples++}a=g}
+ rect(a,V[V.length-1]);
+ // unión compartida entre dos codos seguidos ya contada una sola vez por tramo
+ [[0,1],[V.length-1,-1]].forEach(([k,w],j)=>{if(!ends[j])return;const d=V[k+w].clone().sub(V[k]).normalize();seat(V[k].clone().addScaledVector(d,r*.5),d,r*1.1,r*1.22,CP,s);seat(V[k].clone().addScaledVector(d,-.012),d,.014,r*1.45,0x8d9691,s,6)})}
+const wm=new THREE.MeshStandardMaterial({color:0xb9c9bf,roughness:.95,transparent:true}),wb=new THREE.MeshStandardMaterial({color:0xd3ddd0,roughness:.95,transparent:true}),gm=new THREE.MeshStandardMaterial({color:0xc4c5bf,roughness:1,transparent:true}),rm=new THREE.MeshStandardMaterial({color:0xa9aaa6,roughness:1,transparent:true});
+const wb_=(m,x0,x1,y0,y1)=>put(G.wall,new THREE.BoxGeometry(x1-x0,y1-y0,.15),m,[(x0+x1)/2,(y0+y1)/2,-.08]);
+// barda con vano real del transformador
+wb_(wm,-3.3,-1,-.6,2.55);wb_(wb,-1,-.67,-.6,2.4);wb_(wm,-.67,.67,-.6,.55);wb_(wm,-.67,.67,1.87,2.4);wb_(wm,.67,1.68,-1,2.4);wb_(wb,1.68,1.88,-1,2.4);wb_(wm,1.88,5,-1.4,2.3);wb_(wb,5,5.2,-1.6,2);wb_(wm,5.2,7.2,-1.9,1.75);
+// portón
+box(G.old,2.4,2.2,.06,0x8b8580,[-4.6,1.9,-.05]);const rf=box(G.old,3,.06,2.2,0x77716c,[-4.5,3.2,-.4]);rf.rotation.x=.12;
+// banqueta, rampa, escalones, calle, terreno interior
+const slab=(m,x0,x1,y,z0,z1,h=.18)=>put(G.soil,new THREE.BoxGeometry(x1-x0,h,z1-z0),m,[(x0+x1)/2,y-h/2,(z0+z1)/2]);
+slab(gm,-.95,-.48,0,0,2);slab(gm,.48,.95,0,0,2);slab(gm,-.48,.48,0,0,.57);slab(gm,-.48,.48,0,1.53,2);
+const ra=put(G.soil,new THREE.BoxGeometry(3.6,.18,2),gm,[-2.7,.42,1]);ra.rotation.z=-.2;
+for(let i=0;i<9;i++)slab(gm,.95+i*.7,1.65+i*.7,-.17*(i+1),0,2,.3);
+const sr=put(G.soil,new THREE.BoxGeometry(15,.15,4),rm,[0,-.45,4]);sr.rotation.z=-.2;
+// patio, muro bajo, nicho y terreno de abajo
+slab(gm,-3.3,-.74,-.6,-3.75,-.16,.12);slab(gm,.74,3.2,-.6,-3.75,-.16,.12);slab(gm,-.74,.74,-.6,-3.75,-1.52,.12);
+slab(gm,3.35,7.2,-.75,-3.75,-.16,.12);slab(rm,-3.3,7.2,-2.15,-9,-4.55,.15);
+const st_=(x0,x1,y0,y1,z0,z1,m=wm)=>put(G.wall,new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]);
+st_(3.2,3.35,-1,-.1,-3.75,-.16);st_(2.75,3.35,-2.1,-.1,-3.95,-3.75);st_(-3.3,.05,-2.1,-.6,-3.95,-3.75);st_(3.35,7.2,-2.1,-.75,-3.95,-3.75);
+st_(.2,2.6,-2.1,.05,-3.95,-3.75,wb);st_(.05,.2,-2.1,.05,-4.55,-3.75);st_(2.6,2.75,-2.1,.05,-4.55,-3.75);st_(0,2.8,.05,.17,-4.65,-3.75,wb);st_(.2,2.6,-2.1,-1.7,-4.55,-3.95);
+// árbol y mástil del nicho
+{const t=tube(G.old,[[1.3,-.65,-.6],[1.25,1,-.55],[1.1,2.4,-.6],[1.3,4.2,-.8]],.075,0x8a7f76);tube(G.old,[[1.1,2.3,-.6],[2.4,3.2,-1.2]],.04,0x8a7f76)}
+cyl(G.old,.045,.045,3.4,OLD,[2.35,1.85,-4.1]);
+// registro de baja tensión y tubos a la escuela
+{const m=new THREE.MeshStandardMaterial({color:0xaeb1aa,transparent:true,opacity:.45,side:2,depthWrite:false});put(G.old,new THREE.BoxGeometry(.85,.65,.8),m,[2.2,-1.9,-5.45],11);const l=box(G.old,.55,.03,.5,DK,[2.25,-1.55,-5.45],11);l.rotation.z=.08}
+tube(G.old,[[2.3,-2.05,-5.6],[3.1,-2.1,-6.6],[4.6,-2.1,-8.6]],.055,0x8fa08f,11);tube(G.old,[[2.5,-2.0,-5.4],[3.6,-2.05,-5.6],[6.6,-2.1,-6.2]],.035,0x8fa08f,11);
+// poste existente
+const px=-1.5,pz=1.5,pb=.2;
+cyl(G.old,.1,.19,10.2,OLD,[px,pb+5.1,pz],null,8);
+box(G.old,.09,.09,2,DK,[px+.14,10.2,pz],0);box(G.old,.08,.08,2,DK,[px+.14,9.5,pz],1);
+const Z=[pz-.9,pz+.3,pz+.9];
+const flows=[];
+Z.forEach((z,i)=>{
+ cyl(G.old,.045,.045,.22,DK,[px-.05,10.2,z],0).rotation.z=Math.PI/2;
+ tube(G.nw,[[-13,10.9+i*.02,z],[-7,10.35,z],[px-.16,10.2,z]],.018,MT,0);
+ // CCF: base existente y portafusible nuevo
+ const b=cyl(G.old,.05,.05,.34,OLD,[px+.34,9.52,z],1);b.rotation.z=.25;for(let k=-2;k<3;k++){const d=cyl(G.old,.085,.085,.02,0xb9bebb,[px+.34-k*.016,9.52+k*.065,z],1);d.rotation.z=.25}
+ box(G.old,.2,.03,.03,DK,[px+.24,9.52,z],1);
+ const f=cyl(G.nw,.02,.02,.4,MT,[px+.5,9.52,z],1);f.rotation.z=.25;
+ // apartarrayos
+ for(let k=0;k<5;k++)cyl(G.nw,.055,.055,.02,0xf2a26f,[px+.14,9.2-k*.05,z+.16],1);cyl(G.nw,.03,.03,.3,MT,[px+.14,9.1,z+.16],1);
+ tube(G.nw,[[px+.14,9.27,z+.16],[px+.4,9.27,z+.1],[px+.48,9.32,z]],.009,MT,1);
+ tube(G.nw,[[px-.16,10.2,z],[px+.1,9.95,z+.05],[px+.44,9.74,z]],.012,MT,0);
+ // mufa
+ const mz=pz-.32+i*.22,my=8.62;
+ for(let k=0;k<3;k++)cyl(G.nw,.03+k*.018,.05+k*.018,.05,0xf2a26f,[px+.36,my-k*.09,mz],2);cyl(G.nw,.025,.025,.36,MT,[px+.36,my-.08,mz],2);
+ tube(G.nw,[[px+.52,9.33,z],[px+.55,9.0,(z+mz)/2],[px+.36,my+.08,mz]],.011,MT,2);
+ const dx=(i-1)*.035;
+ const q=tube(G.nw,[[px+.36,my-.24,mz],[px+.3,8.2,pz-.1],[px+.3+dx,7.9,pz-.05],[px+.3+dx,-.8,pz-.05,.38],[-.55,-.8,1.1+dx],[-.17+dx*.5,-.8,.8],[-.17+dx,-.8,-.2],[-.45+i*.16,-.45,-.24],[-.45+i*.16,1.12,-.24],[-.45+i*.16,1.22,-.34]],.014,MT,3);flows.push([q,MT,14,1.3]);
+ // boquilla y codo
+ const bx=-.45+i*.16;cyl(G.nw,.035,.045,.14,MT,[bx,1.22,-.31],4).rotation.x=Math.PI/2;cyl(G.old,.05,.06,.07,OLD,[bx,1.22,-.4],4).rotation.x=Math.PI/2;
+});
+box(G.nw,.06,.06,.7,DK,[px+.2,8.35,pz-.1],2);
+{const n=.058;put(G.nw,new THREE.TubeGeometry(path([[px+.3,7.95,pz-.05],[px+.3,-.8,pz-.05,.38],[-.5,-.8,1.08]]),160,n,16),M(0xf0a37a,.45),[0,0,0],2);for(const y of[4.95,1.95,-.42])cyl(G.nw,n*1.16,n*1.16,.12,0x9a4a14,[px+.3,y,pz-.05],2)}
+for(const y of[7.2,5.6,4,2.4,.9])box(G.nw,.12,.03,.17,DK,[px+.24,y,pz-.05],2);
+// luminaria, BT y retenida existentes
+tube(G.old,[[px,7.7,pz+.1],[px,8.3,pz+1.6]],.035,OLD);box(G.old,.25,.08,.6,DK,[px,8.38,pz+1.85]);
+[[7.35,.1],[7.1,-.08],[6.95,.04]].forEach(([y,d])=>{tube(G.old,[[-13,y+2.2,pz+d],[-7,y+.75,pz+d],[px,y,pz+d]],.014,DK);tube(G.old,[[px,y,pz+d],[1.35,6.05,.6]],.012,DK)});
+tube(G.old,[[1.35,6.05,.6],[7,4.6,.9]],.018,DK);
+tube(G.old,[[px,10,pz],[-5.6,.9,1.9]],.01,DK);cyl(G.old,.05,.05,.16,0xdfe3e1,[-3,6.65,1.65]);
+const wp=cyl(G.old,.09,.13,7,0x8d857c,[1.3,2.85,.62]);wp.rotation.z=-.03;
+// registro existente
+const reg=new THREE.MeshStandardMaterial({color:0xaeb1aa,transparent:true,opacity:.4,side:2,depthWrite:false});
+put(G.old,new THREE.BoxGeometry(1.1,1.1,1.1),reg,[0,-.65,1.05],3);
+{const r=put(G.old,new THREE.TorusGeometry(.48,.035,8,40),M(DK),[0,.01,1.05],3);r.rotation.x=Math.PI/2}
+[[-.17,-.8],[-.05,-.8],[-.17,-.68],[-.05,-.68]].forEach(([x,y],i)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.057,.057,1.25+(i%2)*.15,16,1,true),new THREE.MeshStandardMaterial({color:0x8fa08f,transparent:true,opacity:i?1:.45,side:2,depthWrite:!!i}));o.position.set(x,y,.2);o.rotation.x=Math.PI/2;o.userData.s=3;G.old.add(o);if(i)cyl(G.old,.05,.05,.03,0xc7a79f,[x,y,.83+(i%2)*.075],3).rotation.x=Math.PI/2});
+// transformador
+box(G.old,1.44,1.15,1.36,0xb4b6b0,[0,-.03,-.84],4,.35);
+box(G.old,1.24,1.24,.85,0x8b938e,[0,1.2,-.86],4);
+box(G.old,1.28,.05,1.34,0x777f7a,[0,1.84,-.62],4);
+for(const x of[-.63,.63])box(G.old,.03,1.27,.46,0x777f7a,[x,1.2,-.2],4);box(G.old,.02,1.24,.42,0x777f7a,[0,1.2,-.22],4);
+for(let i=0;i<9;i++)box(G.old,.03,.85,.12,0x7b837e,[-.48+i*.12,1.2,-1.34],4);
+const dl=new THREE.Group,dr=new THREE.Group;dl.position.set(-.63,1.2,.03);dr.position.set(.63,1.2,.03);G.door.add(dl,dr);
+box(dl,.62,1.26,.03,0x7f8882,[.31,0,0],4);box(dr,.62,1.26,.03,0x7f8882,[-.31,0,0],4);
+// gabinete: fondo, marco y puerta; zo lo recorre hacia adentro
+function cab(x,y,w,h,s,zo=0,f=1){const c=0xdfe6ee;box(G.nw,w,h,.02,c,[x,y,zo-.17],s);for(const k of[-1,1]){box(G.nw,.025,h,.3,c,[x+k*w/2,y,zo-.32],s);box(G.nw,w,.025,.3,c,[x,y+k*h/2,zo-.32],s)}
+ const d=new THREE.Group;d.position.set(x+f*w/2,y,zo-.48);box(d,w,h,.02,c,[-f*w/2,0,0],s);box(d,.03,.12,.03,DK,[f*(-w+.07),0,-.02],s);d.userData.f=f;G.door.add(d);return d}
+const cd=[cab(2.28,1.12,.55,.55,6,0,-1),cab(2.92,.9,.39,1.12,8),cab(1.4,-.655,.51,1.27,10,-3.79,-1)];
+[0,1,2,3].forEach(i=>{
+ const n=i==3,c=n?0x7ea9dc:BT,bx=.12+i*.13,k=n?.013:.018,tx=2.07+i*.14,ix=n?2.75:2.84+i*.09,j=(i-1.5)*.02,nx=n?1.2:1.31+i*.09;
+ cyl(G.old,.03,.03,.12,OLD,[bx,1.25,-.4],4).rotation.x=Math.PI/2;box(G.nw,.05,.09,.02,c,[bx,1.25,-.32],4);
+ // X -> costado de la base -> TC
+ const a=tube(G.nw,[[bx,1.22,-.31],[bx,.8,-.32],[.3,.45,-.34+j],[.3,-1.2,-.34+j,.32],[2.28,-1.2,-.34+j,.32],[2.28,.86,-.34+j],[tx,1,-.32],[tx,1.33,-.32]],k,c,5);
+ // TC -> interruptor
+ const t=n?tube(G.nw,[[tx,1.31,-.32],[tx+.03,1.24,-.4],[ix,1.24,-.4],[ix,1.1,-.38],[ix,.45,-.38]],k,c,8):tube(G.nw,[[tx,1.31,-.32],[tx+.02,1.32-i*.03,-.4],[ix,1.32-i*.03,-.4],[ix,1.15,-.34],[ix,.45,-.34]],k,c,8);
+ // interruptor -> NQ por un solo tubo
+ const f=tube(G.nw,[[ix,.46,n?-.38:-.34],[2.92+j*.925,.24,-.35-j*.379],[2.92+j*.925,-1.2,-.35-j*.379,.29],[1.4+j*.925,-1.68,-4.04-j*.379,.36],[1.4+j*.925,-1.24,-4.04-j*.379],[nx,-1.12,-4.09],[nx,-.25,-4.09]],k,c,9);
+ if(!n){flows.push([a,BT,6,.6],[t,BT,3,.6],[f,BT,9,.6]);
+  const d=put(G.nw,new THREE.TorusGeometry(.052,.022,10,24),M(SG),[tx,1.13+(i-1)*.09,-.32],6);d.rotation.x=Math.PI/2;
+  box(G.nw,.06,.09,.05,0xffffff,[nx,-1.13,-4.1],10);box(G.nw,.035,.95,.02,BT,[nx,-.65,-4.08],10)}
+ else box(G.nw,.05,.8,.03,0x7ea9dc,[nx,-.65,-4.03],10)
+});
+pipe('A',[[.3,.5,-.34],[.3,-1.2,-.34],[2.28,-1.2,-.34],[2.28,.845,-.34]],.0445,.33,5,0x9dbfe8,[0,1]);seat(new THREE.Vector3(.3,.5,-.34),new THREE.Vector3(0,1,0),.05,.058,CP,5);for(const [x,y] of[[2.28,.55],[2.28,-.3],[2.92,-.3]])box(G.nw,.26,.05,.06,DK,[x,y,-.2],5);
+pipe('B',[[2.92,.34,-.35],[2.92,-1.2,-.35],[1.4,-1.68,-4.04],[1.4,-1.29,-4.04]],.0445,.33,9,0x9dbfe8);
+tube(G.nw,[[3.06,.5,-.3],[2.92,.25,-.35],[2.92,-1.2,-.35,.29],[1.4,-1.68,-4.04,.36],[1.4,-1.24,-4.04],[1.6,-1.12,-4.05],[1.6,-.3,-4.03]],.008,GN,9);
+tube(G.nw,[[.51,1.2,-.3],[.3,.42,-.34],[.3,-1.2,-.34,.32],[2.28,-1.2,-.34,.32],[2.28,.86,-.34],[2.06,.95,-.25]],.009,GN,5);
+{const X=new THREE.Vector3(1,0,0);seat(new THREE.Vector3(2.64,1.28,-.39),X,.17,.0445,0x9dbfe8,8);for(const x of[2.585,2.695])seat(new THREE.Vector3(x,1.28,-.39),X,.045,.062,CP,8,6)}
+box(G.nw,.3,.4,.14,0x2c3a4d,[2.93,.82,-.3],8);box(G.nw,.06,.14,.06,0xffffff,[2.93,.84,-.39],8);
+box(G.nw,.03,.7,.03,GN,[1.6,-.65,-4.03],10);
+for(let i=0;i<15;i++)for(const k of[-1,1])box(G.nw,.12,.042,.08,0x2c3a4d,[1.4+k*.085,-1.0+i*.052,-4.14],10);
+pipe('C1',[[1.6,-1.29,-4.04],[1.6,-1.59,-4.04],[2.3,-1.59,-4.04],[2.3,-1.59,-4.5],[2.3,-1.9,-4.81],[2.3,-1.9,-5.12]],.03,.241,11,0x9dbfe8,[1,0]);
+pipe('C2',[[1.5,-1.29,-4.04],[1.5,-1.67,-4.04],[2.18,-1.67,-4.04],[2.18,-1.67,-4.5],[2.18,-1.9,-4.73],[2.18,-1.9,-5.12]],.03,.241,11,0x9dbfe8,[1,0]);
+for(const x of[2.18,2.3])seat(new THREE.Vector3(x,-1.9,-5.1),new THREE.Vector3(0,0,1),.04,.04,CP,11);
+// medidor en la cara de calle y 10 hilos
+box(G.nw,.32,.42,.12,0xdfe6ee,[2.28,1.22,.06],7);{const m=cyl(G.nw,.12,.13,.14,0xf7fafc,[2.28,1.27,.18],7);m.rotation.x=Math.PI/2;const f=cyl(G.nw,.085,.085,.01,0x2c3a4d,[2.28,1.27,.256],7);f.rotation.x=Math.PI/2;box(G.nw,.1,.04,.01,0xcfe3c8,[2.28,1.29,.264],7)}
+for(let i=0;i<3;i++)tube(G.nw,[[2.07+i*.14,1.13+(i-1)*.09,-.27],[2.28,1.14+(i-1)*.03,-.2],[2.28,1.18+(i-1)*.03,.04]],.008,SG,7);
+for(let i=0;i<4;i++)tube(G.nw,[[2.07+i*.14,1.1,-.32],[2.32+i*.01,1.08,-.2],[2.32+i*.01,1.08,.04]],.005,SG,7);
+// tierras
+const mx=[-1.25,3.02],mz=[-.6,-3.2],my=-1.35,cxm=.885,czm=-1.9,bar=(a,b)=>put(G.nw,new THREE.TubeGeometry(new THREE.LineCurve3(v3(a),v3(b)),1,.016,10),M(GN),[0,0,0],12),weld=(x,z,y=my)=>put(G.nw,new THREE.SphereGeometry(.05,14,10),M(0x8a4b1f),[x,y,z],12);
+for(const z of mz)bar([mx[0],my,z],[mx[1],my,z]);for(const x of mx)bar([x,my,mz[0]],[x,my,mz[1]]);bar([cxm,my,mz[0]],[cxm,my,mz[1]]);bar([mx[0],my,czm],[mx[1],my,czm]);
+for(const x of mx)for(const z of mz){cyl(G.nw,.02,.02,3,GN,[x,-2.8,z],12);weld(x,z);const g=put(G.nw,new THREE.CylinderGeometry(.16,.16,.8,24,1,true),new THREE.MeshStandardMaterial({color:0xb7a58c,transparent:true,opacity:.55,side:2,depthWrite:false}),[x,-.98,z],12);const t=put(G.nw,new THREE.TorusGeometry(.16,.018,8,28),M(0x8d7a60),[x,-.58,z],12);t.rotation.x=Math.PI/2}
+[[cxm,czm],[cxm,mz[0]],[cxm,mz[1]],[mx[0],czm],[mx[1],czm],[-.45,mz[0]],[2.2,mz[0]],[2.76,mz[0]]].forEach(([x,z])=>weld(x,z));
+tube(G.nw,[[-.45,my,-.6],[-.45,-.3,-.6],[.5,.3,-.45],[.51,1.18,-.31]],.012,GN,12);
+tube(G.nw,[[2.2,my,-.6],[2.2,my,-.27],[2.06,.5,-.25],[2.06,.9,-.25]],.012,GN,12);
+tube(G.nw,[[2.76,my,-.6],[2.76,my,-.24],[2.8,.45,-.25],[3.06,.5,-.28]],.012,GN,12);
+tube(G.nw,[[px+.14,8.95,Z[0]+.16],[px+.14,8.9,pz],[px-.02,8.8,pz-.13],[px-.1,4,pz-.19],[px-.1,-.3,pz-.25]],.009,GN,12);cyl(G.nw,.018,.018,2,GN,[px-.1,-1.1,pz-.25],12);
+// flujo
+const fg=new THREE.Group;sc.add(fg);const dots=[];flows.forEach(([q,c,n,sp])=>{const len=q.getLength();for(let k=0;k<n;k++){const o=new THREE.Mesh(new THREE.SphereGeometry(c==MT?.045:.032,8,6),new THREE.MeshBasicMaterial({color:c==MT?0xffd84d:0xffffff}));fg.add(o);dots.push([o,q,k/n,sp/len])}});
+// etiquetas
+const lab=$('lab'),pins=S.map((s,i)=>{const b=document.createElement('button');b.className='pin';b.textContent=i+1;b.setAttribute('aria-label',s[0]);b.onclick=()=>go(i);lab.append(b);return[b,v3(s[2])]});
+const runs=[['13.2 kV',[px+.3,4.4,pz]],['PVC C-40 3" enterrado',[1.65,-1.45,-2.95],1],['PVC C-40 3" enterrado',[1.5,-1.15,-1.05],1],['PVC C-40 3" visto',[2.92,.05,-.35],1],['Sobrepuesto NEMA 3R',[2.6,.72,-.5],1],['Dentro del nicho NEMA 3R',[1.4,-.05,-4.3],1],['Acometida vista en poste',[px+.3,2.6,pz],1],['Red aérea',[-5,10.35,1.5],1],['Malla: Cu desnudo 1/0 AWG',[-1.25,-.55,-1.9],1],['Registro albañal',[-1.25,-.5,-3.2],3,12],['Soldadura exotérmica',[.885,-1.25,-1.9],3,12],['Varilla 5/8" × 3 m',[3.02,-2.2,-3.2],3,12],
+['Codo 90°, radio 33 cm',[.3,-1.42,-.34],3,5],['Codo 90°, radio 33 cm',[2.4,-1.35,-.34],3,5],['Cople',[1.3,-1.02,-.34],3,5],['Conector y contratuerca',[2.28,.72,-.34],3,5],
+['Conector y contratuerca',[2.92,.2,-.35],3,9],['Codo 90° de bajada',[2.95,-1.45,-.45],3,9],['Cople',[2.0,-1.3,-2.85],3,9],['Codo 90° de subida',[1.4,-1.75,-4.1],3,9],
+['Codo 90°',[1.62,-1.75,-4.1],3,11],['Codo 90°',[2.45,-1.45,-4.1],3,11],['Codo 45°',[2.4,-1.75,-4.75],3,11],['Codo 90° al pie',[-1.2,-.85,1.45],3,2]].map(([t,p,g,n])=>{const b=document.createElement('span');b.className='run';b.textContent=t;lab.append(b);return[b,v3(p),g,n]});
+let W=1,H=1,fly=null,dirty=2;
+const far=()=>Math.max(1,Math.pow(1.35/(W/H),.62));
+function view(p,t,now){const b=v3(t),a=b.clone().add(v3(p).sub(b).multiplyScalar(far()));if(now||calm){cam.position.copy(a);C.target.copy(b);fly=null}else fly=[cam.position.clone(),C.target.clone(),a,b,performance.now()];dirty=2}
+go=i=>{info(i);view(S[i][3],S[i][4]);pins.forEach(([b],k)=>b.classList.toggle('s',k==i))};
+apply=()=>{const w=st.wall?1:.5,g=st.soil?1:.5;[wm,wb].forEach(m=>{m.opacity=w;m.depthWrite=st.wall});[gm,rm].forEach(m=>{m.opacity=g;m.depthWrite=st.soil});const o=st.door;dl.rotation.y=o?-1.95:0;dr.rotation.y=o?1.95:0;cd.forEach(d=>d.rotation.y=o?-1.9*d.userData.f:0);G.old.visible=G.wall.visible=G.soil.visible=!st.old;dl.visible=dr.visible=!st.old;fg.visible=st.flow;dirty=2};
+const ro=new ResizeObserver(()=>{const f=W==1;W=$('v').clientWidth;H=$('v').clientHeight;R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(f)view(...V.General,true);dirty=2});ro.observe($('v'));
+const ray=new THREE.Raycaster;let dn=null;R.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];fly=null});
+R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const r=R.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/W*2-1,y:1-(e.clientY-r.top)/H*2},cam);const h=ray.intersectObjects([G.nw,G.old,G.door].filter(g=>g.visible),true).find(x=>x.object.userData.s!=null);if(h)go(h.object.userData.s)});
+C.addEventListener('change',()=>dirty=2);
+const tmp=new THREE.Vector3;const place=([b,p,g,n])=>{tmp.copy(p).project(cam);const ok=(!g||st.tag)&&(g!==3||n==cur)&&(g!==1||![5,9,11].includes(cur))&&tmp.z<1&&Math.abs(tmp.x)<1.05&&Math.abs(tmp.y)<1.05;b.style.visibility=ok?'visible':'hidden';b.style.transform=`translate(${(tmp.x+1)/2*W}px,${(1-tmp.y)/2*H}px) translate(-50%,-50%)`};
+function cull(){const k=[];const a=pins.map((p,i)=>[p[0],i==cur?-1:i]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]).concat([...runs].sort((x,y)=>(y[2]==3)-(x[2]==3)).map(x=>x[0]));for(const b of a){if(b.style.visibility=='hidden')continue;const m=b.style.transform.match(/-?[\d.]+/g),x=+m[0],y=+m[1],w=b.className=='run'?b.textContent.length*4+6:13;if(k.some(q=>Math.abs(q[0]-x)<q[2]+w-3&&Math.abs(q[1]-y)<23))b.style.visibility='hidden';else k.push([x,y,w])}}
+function frame(t){if(fly){const k=Math.min(1,(performance.now()-fly[4])/900),e=k*k*(3-2*k);cam.position.lerpVectors(fly[0],fly[2],e);C.target.lerpVectors(fly[1],fly[3],e);if(k==1)fly=null;dirty=2}
+ C.update();if(st.flow){dots.forEach(([o,q,k,s])=>q.getPointAt((k+t/1000*s)%1,o.position));dirty=2}
+ if(dirty>0){dirty--;R.render(sc,cam);pins.forEach(place);runs.forEach(place);cull()}}
+R.setAnimationLoop(frame);apply();$('msg').remove();
+window.__m={fit,L:flows.map(f=>f[0].getLength()),R,frame,view,V};
+}catch(e){console.error(e);$('msg').textContent='Este navegador no pudo abrir el modelo 3D. Los datos de cada equipo siguen abajo.'}
+$('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)window.__m?.view(...V[b.dataset.v]);else{const k=b.dataset.t;st[k]=!st[k];b.setAttribute('aria-pressed',st[k]);apply()}};
+const mv=d=>{const n=cur<0?0:(cur+d+S.length)%S.length;(window.__m?go:info)(n)};let first=true;
+$('next').onclick=()=>{if(first){first=false;(window.__m?go:info)(0)}else mv(1)};$('prev').onclick=()=>{first=false;mv(-1)};
+info(0);
+}
+</script></body></html>
