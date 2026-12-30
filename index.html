@@ -47,7 +47,7 @@ header p{margin:3px 0 0;font-size:14px;color:var(--mut)}
 const $=i=>document.getElementById(i);
 // Pasos: título, nuevo(1)/existente(0)/mixto(2), punto del pin, cámara, objetivo, datos, estimaciones
 const S=[
-['Línea de 13.2 kV',1,[-3.2,10.45,1.5],[-7,12.5,8],[-2,9.6,1.4],['3 fases, 3 hilos, sin neutro.','En las fotos la cruceta y los aisladores de remate están puestos, pero no se ve ningún conductor de media tensión conectado.','La retenida actual baja hacia la parte alta de la calle. Si la línea también llega de ese lado, jala en el mismo sentido: revisar si hace falta otra retenida opuesta.'],'Supuse que la línea llega por la parte alta de la calle.'],
+['Línea de 13.2 kV',1,[1.2,10.02,1.5],[4.6,11.6,8.4],[-.2,9.6,1.4],['3 fases, 3 hilos, sin neutro.','En las fotos la cruceta y los aisladores de remate están puestos, pero no se ve ningún conductor de media tensión conectado.','Llega por la derecha, desde la parte baja de la calle. Este es el último poste: aquí remata la línea.','La retenida actual baja hacia el lado contrario, así que compensa el jalón de la línea.'],'Estado y ancla de la retenida para la tensión de 3 conductores nuevos. Altura libre de la línea sobre la calle.'],
 ['Cortacircuitos y apartarrayos',2,[-1.15,9.55,2.45],[2.6,10.6,5.2],[-1.3,9.3,1.5],['Las 3 bases ya están en la cruceta; no se ven los tubos portafusible.','Un apartarrayos por fase, con bajante a tierra.','Corriente primaria: 4.92 A. El fusible se coordina con la protección interna del pedestal y con CFE.'],'Confirmar en sitio si ya hay apartarrayos instalados.'],
 ['Mufas y bajante en poste',1,[-1.15,8.35,1.15],[2,8.6,5.4],[-1.25,7.6,1.45],['3 terminales tipo exterior de 15 kV, una por fase.','3 cables XLP de 15 kV más conductor de tierra, en un solo tubo con las tres fases juntas.','Al pie del poste se ve un tubo roto: reponer el tramo poste–registro.'],'Ruta y diámetro del bajante. Los cables que hoy cuelgan del poste deben retirarse o reubicarse.'],
 ['Registro de media tensión',0,[0,.1,1.05],[2.4,2.6,4.4],[0,-.35,.6],['Los 4 tubos ya llegan desde la base del transformador y están taponados.','Uno lleva los 3 cables de media tensión; los otros quedan de reserva.','No meter aquí los cables de 220 V.','Le falta la tapa: hoy lo cubren tablas en plena banqueta.'],'Profundidad de 1.1 m y uso de cada tubo.'],
@@ -131,8 +131,8 @@ box(G.old,.09,.09,2,DK,[px+.14,10.2,pz],0);box(G.old,.08,.08,2,DK,[px+.14,9.5,pz
 const Z=[pz-.9,pz+.3,pz+.9];
 const flows=[];
 Z.forEach((z,i)=>{
- cyl(G.old,.045,.045,.22,DK,[px-.05,10.2,z],0).rotation.z=Math.PI/2;
- tube(G.nw,[[-13,10.9+i*.02,z],[-7,10.35,z],[px-.16,10.2,z]],.018,MT,0);
+ cyl(G.old,.045,.045,.22,DK,[px+.32,10.2,z],0).rotation.z=Math.PI/2;
+ tube(G.nw,[[13,9.1+i*.02,z],[6,9.42,z],[px+.43,10.2,z]],.018,MT,0);
  // CCF: base existente y portafusible nuevo
  const b=cyl(G.old,.05,.05,.34,OLD,[px+.34,9.52,z],1);b.rotation.z=.25;for(let k=-2;k<3;k++){const d=cyl(G.old,.085,.085,.02,0xb9bebb,[px+.34-k*.016,9.52+k*.065,z],1);d.rotation.z=.25}
  box(G.old,.2,.03,.03,DK,[px+.24,9.52,z],1);
@@ -140,7 +140,7 @@ Z.forEach((z,i)=>{
  // apartarrayos
  for(let k=0;k<5;k++)cyl(G.nw,.055,.055,.02,0xf2a26f,[px+.14,9.2-k*.05,z+.16],1);cyl(G.nw,.03,.03,.3,MT,[px+.14,9.1,z+.16],1);
  tube(G.nw,[[px+.14,9.27,z+.16],[px+.4,9.27,z+.1],[px+.48,9.32,z]],.009,MT,1);
- tube(G.nw,[[px-.16,10.2,z],[px+.1,9.95,z+.05],[px+.44,9.74,z]],.012,MT,0);
+ tube(G.nw,[[px+.43,10.2,z],[px+.62,9.98,z+.05],[px+.44,9.74,z]],.012,MT,0);
  // mufa
  const mz=pz-.32+i*.22,my=8.62;
  for(let k=0;k<3;k++)cyl(G.nw,.03+k*.018,.05+k*.018,.05,0xf2a26f,[px+.36,my-k*.09,mz],2);cyl(G.nw,.025,.025,.36,MT,[px+.36,my-.08,mz],2);
@@ -218,7 +218,7 @@ tube(G.nw,[[px+.14,8.95,Z[0]+.16],[px+.14,8.9,pz],[px-.02,8.8,pz-.13],[px-.1,4,p
 const fg=new THREE.Group;sc.add(fg);const dots=[];flows.forEach(([q,c,n,sp])=>{const len=q.getLength();for(let k=0;k<n;k++){const o=new THREE.Mesh(new THREE.SphereGeometry(c==MT?.045:.032,8,6),new THREE.MeshBasicMaterial({color:c==MT?0xffd84d:0xffffff}));fg.add(o);dots.push([o,q,k/n,sp/len])}});
 // etiquetas
 const lab=$('lab'),pins=S.map((s,i)=>{const b=document.createElement('button');b.className='pin';b.textContent=i+1;b.setAttribute('aria-label',s[0]);b.onclick=()=>go(i);lab.append(b);return[b,v3(s[2])]});
-const runs=[['13.2 kV',[px+.3,4.4,pz]],['PVC C-40 3" enterrado',[1.65,-1.45,-2.95],1],['PVC C-40 3" enterrado',[1.5,-1.15,-1.05],1],['PVC C-40 3" visto',[2.92,.05,-.35],1],['Sobrepuesto NEMA 3R',[2.6,.72,-.5],1],['Dentro del nicho NEMA 3R',[1.4,-.05,-4.3],1],['Acometida vista en poste',[px+.3,2.6,pz],1],['Red aérea',[-5,10.35,1.5],1],['Malla: Cu desnudo 1/0 AWG',[-1.25,-.55,-1.9],1],['Registro albañal',[-1.25,-.5,-3.2],3,12],['Soldadura exotérmica',[.885,-1.25,-1.9],3,12],['Varilla 5/8" × 3 m',[3.02,-2.2,-3.2],3,12],
+const runs=[['13.2 kV',[px+.3,4.4,pz]],['PVC C-40 3" enterrado',[1.65,-1.45,-2.95],1],['PVC C-40 3" enterrado',[1.5,-1.15,-1.05],1],['PVC C-40 3" visto',[2.92,.05,-.35],1],['Sobrepuesto NEMA 3R',[2.6,.72,-.5],1],['Dentro del nicho NEMA 3R',[1.4,-.05,-4.3],1],['Acometida vista en poste',[px+.3,2.6,pz],1],['Red aérea',[2.4,9.8,1.5],1],['Malla: Cu desnudo 1/0 AWG',[-1.25,-.55,-1.9],1],['Registro albañal',[-1.25,-.5,-3.2],3,12],['Soldadura exotérmica',[.885,-1.25,-1.9],3,12],['Varilla 5/8" × 3 m',[3.02,-2.2,-3.2],3,12],
 ['Codo 90°, radio 33 cm',[.3,-1.42,-.34],3,5],['Codo 90°, radio 33 cm',[2.4,-1.35,-.34],3,5],['Cople',[1.3,-1.02,-.34],3,5],['Conector y contratuerca',[2.28,.72,-.34],3,5],
 ['Conector y contratuerca',[2.92,.2,-.35],3,9],['Codo 90° de bajada',[2.95,-1.45,-.45],3,9],['Cople',[2.0,-1.3,-2.85],3,9],['Codo 90° de subida',[1.4,-1.75,-4.1],3,9],
 ['Codo 90°',[1.62,-1.75,-4.1],3,11],['Codo 90°',[2.45,-1.45,-4.1],3,11],['Codo 45°',[2.4,-1.75,-4.75],3,11],['Codo 90° al pie',[-1.2,-.85,1.45],3,2]].map(([t,p,g,n])=>{const b=document.createElement('span');b.className='run';b.textContent=t;lab.append(b);return[b,v3(p),g,n]});
